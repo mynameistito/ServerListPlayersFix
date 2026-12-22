@@ -3,6 +3,8 @@ Populates the user information inside the steam api, as a result this fixes the 
 
 ## SteamID rule
 
+**Before installing 1.0.9**, check who can query your server. Anyone who can send an `A2S_RULES` query and receive the reply can read the roster without joining the game. Repeated queries can link accounts to the server over time. The plugin has no per-client access controls. If only a trusted integration should see these IDs, restrict query access before deploying.
+
 The plugin also publishes connected players' SteamID64 values through the Steam server rules interface. Query `A2S_RULES` and read `slpf_steamids_v1`. Its value is a JSON array of SteamID64 strings and is refreshed alongside the player data every 5 seconds.
 
 When no connected player has a SteamID, the rule contains `[]`. With two players, it might contain the following array.
@@ -12,6 +14,8 @@ When no connected player has a SteamID, the rule contains `[]`. With two players
 ```
 
 SteamID64 values are encoded as strings so consumers such as JavaScript applications do not lose precision.
+
+When the Steam interface is available, the plugin writes `[]` on activation, pause, deactivation and unload. Before reopening query access after a rollback, verify that the server's `A2S_RULES` response omits the rule or returns `[]`. A crash or unavailable Steam interface can prevent cleanup. Clearing the rule cannot remove copies already collected.
 
 ## Manual building example
 
