@@ -18,6 +18,7 @@
  */
 
 #include <stdio.h>
+#include <string>
 #include "serverlistplayersfix.h"
 #include <iserver.h>
 #include <steam/steam_gameserver.h>
@@ -43,7 +44,15 @@ SH_DECL_HOOK0_void(IServerGameDLL, GameServerSteamAPIDeactivated, SH_NOATTRIB, 0
 
 ServerListPlayersFix g_ServerListPlayersFix;
 ICvar *icvar = NULL;
-CSteamGameServerAPIContext g_steamAPI;
+static ISteamGameServer* g_steamGameServer = nullptr;
+static constexpr char kSteamIdsRule[] = "slpf_steamids_v1";
+
+static void ResetSteamIdRule(ISteamGameServer* server)
+{
+	if (server)
+		server->SetKeyValue(kSteamIdsRule, "[]");
+}
+
 IServerGameDLL* server = NULL;
 IVEngineServer* engine = NULL;
 IServerGameClients* gameclients = NULL;
@@ -88,6 +97,8 @@ bool ServerListPlayersFix::Load(PluginId id, ISmmAPI *ismm, char *error, size_t 
 
 bool ServerListPlayersFix::Unload(char *error, size_t maxlen)
 {
+	Hook_GameServerSteamAPIDeactivated();
+
 	SH_REMOVE_HOOK(IServerGameDLL, GameFrame, server, SH_MEMBER(this, &ServerListPlayersFix::Hook_GameFrame), true);
 	SH_REMOVE_HOOK(IServerGameDLL, GameServerSteamAPIActivated, g_pSource2Server, SH_MEMBER(this, &ServerListPlayersFix::Hook_GameServerSteamAPIActivated), false);
 	SH_REMOVE_HOOK(IServerGameDLL, GameServerSteamAPIDeactivated, g_pSource2Server, SH_MEMBER(this, &ServerListPlayersFix::Hook_GameServerSteamAPIDeactivated), false);
@@ -99,20 +110,35 @@ void ServerListPlayersFix::UpdatePlayers()
 {
 	auto gpGlobals = engine->GetServerGlobals();
 	g_pEntitySystem = GameEntitySystem();
+	auto steamGameServer = g_steamGameServer;
 
-	if(!gpGlobals || !g_pEntitySystem)
+	if(!gpGlobals || !g_pEntitySystem || !steamGameServer)
 		return;
+
+	std::string steamIds = "[";
+	bool firstSteamId = true;
 
 	for (int i = 0; i < gpGlobals->maxClients; i++)
 	{
 		auto steamId = engine->GetClientSteamID(CPlayerSlot(i));
 		if (steamId)
 		{
+			if (!firstSteamId)
+				steamIds += ",";
+
+			steamIds += "\"";
+			steamIds += std::to_string(steamId->ConvertToUint64());
+			steamIds += "\"";
+			firstSteamId = false;
+
 			auto controller = (CBasePlayerController*)g_pEntitySystem->GetEntityInstance(CEntityIndex(i+1));
 			if(controller)
-				g_steamAPI.SteamGameServer()->BUpdateUserData(*steamId, controller->GetPlayerName(), gameclients->GetPlayerScore(CPlayerSlot(i)));
+				steamGameServer->BUpdateUserData(*steamId, controller->GetPlayerName(), gameclients->GetPlayerScore(CPlayerSlot(i)));
 		}
 	}
+
+	steamIds += "]";
+	steamGameServer->SetKeyValue(kSteamIdsRule, steamIds.c_str());
 }
 
 void ServerListPlayersFix::Hook_GameFrame(bool simulating, bool bFirstTick, bool bLastTick)
@@ -134,11 +160,15 @@ void ServerListPlayersFix::AllPluginsLoaded()
 
 void ServerListPlayersFix::Hook_GameServerSteamAPIActivated()
 {
-	g_steamAPI.Init();
+	// Other Steam services can fail to initialize even when this interface is available.
+	g_steamGameServer = SteamGameServer();
+	ResetSteamIdRule(g_steamGameServer);
 }
 
 void ServerListPlayersFix::Hook_GameServerSteamAPIDeactivated()
 {
+	ResetSteamIdRule(g_steamGameServer);
+	g_steamGameServer = nullptr;
 }
 
 void ServerListPlayersFix::OnLevelInit(char const* pMapName,
@@ -156,11 +186,13 @@ void ServerListPlayersFix::OnLevelShutdown()
 
 bool ServerListPlayersFix::Pause(char *error, size_t maxlen)
 {
+	Hook_GameServerSteamAPIDeactivated();
 	return true;
 }
 
 bool ServerListPlayersFix::Unpause(char *error, size_t maxlen)
 {
+	Hook_GameServerSteamAPIActivated();
 	return true;
 }
 
@@ -171,7 +203,7 @@ const char *ServerListPlayersFix::GetLicense()
 
 const char *ServerListPlayersFix::GetVersion()
 {
-	return "1.0.8";
+	return "1.0.9";
 }
 
 const char *ServerListPlayersFix::GetDate()
