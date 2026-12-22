@@ -150,11 +150,17 @@ void ServerListPlayersFix::AllPluginsLoaded()
 
 void ServerListPlayersFix::Hook_GameServerSteamAPIActivated()
 {
-	g_steamAPI.Init();
+	if (!g_steamAPI.Init())
+		return;
+
+	// Steam may retain rules from the previous session until the next refresh.
+	if (auto steamGameServer = g_steamAPI.SteamGameServer())
+		steamGameServer->SetKeyValue("slpf_steamids_v1", "[]");
 }
 
 void ServerListPlayersFix::Hook_GameServerSteamAPIDeactivated()
 {
+	g_steamAPI.Clear();
 }
 
 void ServerListPlayersFix::OnLevelInit(char const* pMapName,
