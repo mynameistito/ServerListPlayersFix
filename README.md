@@ -17,7 +17,7 @@ SteamID64 values are encoded as strings so consumers such as JavaScript applicat
 
 ### Prerequisites
  * [hl2sdk](https://github.com/alliedmodders/hl2sdk) of the game you plan on writing plugin for (the current plugin build scripts allows only for 1 sdk and 1 platform at a time!);
- * [metamod-source](https://github.com/alliedmodders/metamod-source);
+ * [Metamod:Source 2.0 at 7ec0f16](https://github.com/alliedmodders/metamod-source/tree/7ec0f16948ab3a0910a98b4ac10e1c0e360d5339). This plugin requires the SourceHook API. Use a matching SourceHook-compatible server build.
  * [python3](https://www.python.org/)
  * [ambuild](https://github.com/alliedmodders/ambuild), make sure ``ambuild`` command is available via the ``PATH`` environment variable;
 
@@ -32,8 +32,8 @@ SteamID64 values are encoded as strings so consumers such as JavaScript applicat
    * ``{MMS_PATH}`` should point to the root of the metamod-source folder;
    * ``{HL2SDKROOT}`` should point to the root of the hl2sdk's folders, note that it should **not** point to the actual ``hl2sdk-GAME`` folder but a root parent of it;
    * ``{HL2SDKMANIFESTS}`` should point to the root of a clone of the https://github.com/alliedmodders/hl2sdk-manifests repository. It is suggested that you use a submodule for this, as this folder must live within your project for AMBuild to be able to consume the helper script within;
-   * Alternatively ``{MMS_PATH}`` & ``{HL2SDKROOT}`` could be put as a ``PATH`` environment variables, like ``MMSOURCE112=D:\mmsource-1.12`` & ``HL2SDKCS2=D:\hl2sdks\hl2sdk-cs2`` (note the metamod version and that here hl2sdk environment variable should point directly to the game's hl2sdk folder and not to the root of it!)
-   * Example command ``python3 ../configure.py --plugin-name=sample_mm --plugin-alias=sample -s cs2 --targets=x86_64 --mms_path=D:\mmsource-1.12 --hl2sdk-root=D:\hl2sdks``
+   * Alternatively ``{MMS_PATH}`` & ``{HL2SDKROOT}`` could be put as a ``PATH`` environment variables, like ``MMSOURCE20=D:\mmsource-2.0`` & ``HL2SDKCS2=D:\hl2sdks\hl2sdk-cs2`` (note the metamod version and that here hl2sdk environment variable should point directly to the game's hl2sdk folder and not to the root of it!)
+   * Example command ``python3 ../configure.py --plugin-name=sample_mm --plugin-alias=sample -s cs2 --targets=x86_64 --mms_path=D:\mmsource-2.0 --hl2sdk-root=D:\hl2sdks``
  * If the process of configuring was successful, you should be able to run ``ambuild`` in the ``build`` folder to compile the plugin.
  * Once the plugin is compiled the files would be packaged and placed in ``build\package`` folder.
  * To run the plugin on the server, place the files preserving the layout provided in ``build\package``. Be aware that plugins get loaded either by corresponding ``.vdf`` files (automatic step) in the metamod folder, or by listing them in ``addons/metamod/metaplugins.ini`` file (manual step).
